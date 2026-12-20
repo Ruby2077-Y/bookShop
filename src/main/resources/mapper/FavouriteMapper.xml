@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.bookshop.mapper.FavouriteMapper">
+
+    <!-- 是否已收藏 -->
+    <select id="checkExists" resultType="int">
+        SELECT COUNT(*) FROM favorites
+        WHERE user_id = #{userId} AND book_id = #{bookId}
+    </select>
+
+    <!-- 新增收藏，created_time 用数据库默认值 -->
+    <insert id="insertFavourite">
+        INSERT INTO favorites(user_id, book_id)
+        VALUES(#{userId}, #{bookId})
+    </insert>
+
+    <!-- 取消收藏 -->
+    <delete id="deleteFavourite">
+        DELETE FROM favorites
+        WHERE user_id = #{userId} AND book_id = #{bookId}
+    </delete>
+
+    <!-- 我的收藏：联表查图书信息，按收藏时间倒序 -->
+    <select id="listByUserId" resultType="Book">
+        SELECT b.*
+        FROM favorites f
+        JOIN books b ON f.book_id = b.id
+        WHERE f.user_id = #{userId}
+        ORDER BY f.created_time DESC
+    </select>
+
+</mapper>

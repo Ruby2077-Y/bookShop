@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.bookshop.mapper.OrderMapper">
+
+    <!-- 插入订单，useGeneratedKeys 回填 id -->
+    <insert id="insertOrder" parameterType="Order"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO orders(user_id, total_price, status)
+        VALUES(#{userId}, #{totalPrice}, #{status})
+    </insert>
+
+    <!-- 插入明细 -->
+    <insert id="insertItem" parameterType="OrderItem">
+        INSERT INTO order_item(order_id, book_id, count, price)
+        VALUES(#{orderId}, #{bookId}, #{count}, #{price})
+    </insert>
+
+    <!-- 我的订单 -->
+    <select id="listByUserId" resultType="Order">
+        SELECT * FROM orders
+        WHERE user_id = #{userId}
+        ORDER BY created_time DESC
+    </select>
+
+    <!-- 订单主表 -->
+    <select id="getOrderById" resultType="Order">
+        SELECT * FROM orders WHERE id = #{id}
+    </select>
+
+    <!-- 订单明细，联 books 带书名 -->
+    <select id="listItemsByOrderId" resultType="OrderItem">
+        SELECT oi.*, b.title AS bookTitle
+        FROM order_item oi
+        LEFT JOIN books b ON oi.book_id = b.id
+        WHERE oi.order_id = #{orderId}
+    </select>
+
+    <!-- 扣库存：stock >= count 才扣，防止扣成负数 -->
+    <update id="decreaseStock">
+        UPDATE books
+        SET stock = stock - #{count}
+        WHERE id = #{bookId} AND stock >= #{count}
+    </update>
+
+</mapper>

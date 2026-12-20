@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.bookshop.mapper.BookMapper">
+
+    <!-- 列表 -->
+    <select id="selectList" resultType="Book">
+        SELECT b.*,
+        u.nickname AS sellerName,
+        c.name AS categoryName
+        FROM books b
+        LEFT JOIN users u ON b.seller_id = u.id
+        LEFT JOIN category c ON b.category_id = c.id
+        <where>
+            <!--只看上架(=1)的书-->
+            AND b.status = 1
+
+            <if test="title != null and title != ''">
+                AND b.title LIKE CONCAT('%', #{title}, '%')
+            </if>
+            <if test="categoryId != null">
+                AND b.category_id = #{categoryId}
+            </if>
+        </where>
+        ORDER BY b.id DESC
+    </select>
+
+    <!-- 详情 -->
+    <select id="selectById" resultType="Book">
+        SELECT b.*,
+        u.nickname AS sellerName,
+        c.name AS categoryName
+        FROM books b
+        LEFT JOIN users u ON b.seller_id = u.id
+        LEFT JOIN category c ON b.category_id = c.id
+        WHERE b.id = #{id}
+    </select>
+
+    <!-- 新增图书，回填 id -->
+    <insert id="insertBook" parameterType="Book"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO books(title, description, price, seller_id, stock, author, category_id, status)
+        VALUES(#{title}, #{description}, #{price}, #{sellerId}, #{stock}, #{author}, #{categoryId}, #{status})
+    </insert>
+
+    <!-- 修改图书，只更新传了的字段 -->
+    <update id="updateBook" parameterType="Book">
+        UPDATE books
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="stock != null">stock = #{stock},</if>
+            <if test="author != null">author = #{author},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="status != null">status = #{status},</if>
+            updated_time = CURRENT_TIMESTAMP
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 下架：改状态 -->
+    <update id="offShelf">
+        UPDATE books SET status = 0 WHERE id = #{id}
+    </update>
+
+    <!-- 物理删除 -->
+    <delete id="deleteBook">
+        DELETE FROM books WHERE id = #{id}
+    </delete>
+</mapper>

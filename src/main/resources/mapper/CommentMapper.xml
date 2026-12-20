@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.bookshop.mapper.CommentMapper">
+
+    <!-- 发表评论 -->
+    <insert id="insertComment">
+        INSERT INTO comments(user_id, book_id, content)
+        VALUES(#{userId}, #{bookId}, #{content})
+    </insert>
+
+    <!-- 某本书的评论列表，按时间倒序 -->
+    <select id="listByBookId" resultType="Comment">
+        SELECT c.*,
+        u.nickname AS userName
+        FROM comments c
+        LEFT JOIN users u ON c.user_id = u.id
+        WHERE c.book_id = #{bookId}
+        ORDER BY c.created_time DESC
+    </select>
+
+    <!-- 删除自己的评论（带上 user_id 防止删别人的） -->
+    <delete id="deleteComment">
+        DELETE FROM comments
+        WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+
+</mapper>

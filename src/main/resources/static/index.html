@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>个人书店</title>
+<script src="https://unpkg.com/vue@3.4.27/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/axios@1.6.8/dist/axios.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Microsoft YaHei",sans-serif;background:#f5f6fa;color:#333}
+/* 登录 */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#667eea,#764ba2)}
+.card{width:360px;max-width:92vw;background:#fff;border-radius:14px;padding:32px 26px;box-shadow:0 20px 45px rgba(0,0,0,.25)}
+.card h1{font-size:20px;text-align:center;margin-bottom:18px}
+.tabs{display:flex;margin-bottom:18px;border-bottom:1px solid #eee}
+.tab{flex:1;text-align:center;padding:9px 0;cursor:pointer;color:#888;font-size:14px;border-bottom:2px solid transparent}
+.tab.active{color:#667eea;font-weight:600;border-bottom-color:#667eea}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;color:#666;margin-bottom:6px}
+.field input{width:100%;padding:11px 13px;border:1px solid #ddd;border-radius:8px;outline:none;font-size:14px}
+.field input:focus{border-color:#667eea;box-shadow:0 0 0 3px rgba(102,126,234,.15)}
+.btn{width:100%;padding:11px;border:none;border-radius:8px;color:#fff;font-size:15px;cursor:pointer;background:linear-gradient(135deg,#667eea,#764ba2)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.msg{text-align:center;font-size:13px;margin-top:12px;min-height:18px;color:#dc2626}
+/* 导航 */
+.navbar{height:58px;background:#fff;display:flex;align-items:center;padding:0 20px;gap:20px;box-shadow:0 2px 8px rgba(0,0,0,.06);position:sticky;top:0;z-index:20}
+.logo{font-weight:700;color:#667eea;font-size:16px}
+.menu{display:flex;gap:18px;font-size:14px;color:#555}
+.menu span{cursor:pointer;padding:5px 0;border-bottom:2px solid transparent}
+.menu span.on{color:#667eea;border-bottom-color:#667eea}
+.navbar .right{margin-left:auto;display:flex;gap:12px;align-items:center;font-size:13px;color:#888}
+.navbar .right button{border:1px solid #ddd;background:#fff;padding:5px 11px;border-radius:6px;cursor:pointer;color:#666}
+.main{max-width:1180px;margin:0 auto;padding:22px}
+/* 工具栏 */
+.toolbar{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.toolbar input,.toolbar select{padding:9px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;outline:none;background:#fff}
+.toolbar input{flex:1;min-width:180px}
+.toolbar button{padding:9px 20px;border:none;border-radius:8px;background:#667eea;color:#fff;cursor:pointer;font-size:14px}
+/* 列表 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.book{background:#fff;border-radius:12px;padding:16px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.05);transition:.2s;display:flex;flex-direction:column}
+.book:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(0,0,0,.12)}
+.book h3{font-size:15px;margin-bottom:6px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.book .meta{font-size:12px;color:#999;margin-bottom:6px}
+.book .desc{font-size:13px;color:#888;line-height:1.45;height:56px;overflow:hidden}
+.book .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px}
+.price{color:#e74c3c;font-weight:700}
+.stock{font-size:12px;color:#999}
+.empty{text-align:center;color:#999;padding:60px 0;font-size:14px}
+/* 详情 */
+.panel{background:#fff;border-radius:12px;padding:22px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.back{display:inline-block;margin-bottom:14px;color:#667eea;cursor:pointer;font-size:14px}
+.detail-head h2{font-size:22px;margin-bottom:10px}
+.detail-head .sub{font-size:13px;color:#999;margin-bottom:12px}
+.detail-head .desc{font-size:14px;color:#666;line-height:1.7;margin-bottom:16px}
+.price-line{font-size:24px;color:#e74c3c;font-weight:700;margin-bottom:14px}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.actions input{width:80px;padding:8px 10px;border:1px solid #ddd;border-radius:8px;text-align:center}
+.btn-sm{padding:9px 18px;border:none;border-radius:8px;cursor:pointer;font-size:14px;color:#fff;background:#667eea}
+.btn-ghost{padding:8px 16px;border:1px solid #667eea;border-radius:8px;cursor:pointer;font-size:13px;color:#667eea;background:#fff}
+.btn-warn{padding:8px 16px;border:1px solid #fca5a5;border-radius:8px;cursor:pointer;font-size:13px;color:#dc2626;background:#fff}
+.sec-title{font-size:16px;font-weight:600;margin:26px 0 14px;padding-left:10px;border-left:3px solid #667eea}
+.comment-item{padding:12px 0;border-bottom:1px solid #f0f0f0}
+.comment-item .who{font-size:13px;color:#667eea;margin-bottom:4px}
+.comment-item .content{font-size:14px;color:#444;line-height:1.6}
+.comment-item .time{font-size:12px;color:#bbb;margin-top:4px}
+.comment-box{display:flex;gap:10px;margin-bottom:16px}
+.comment-box textarea{flex:1;padding:10px 12px;border:1px solid #ddd;border-radius:8px;resize:vertical;min-height:70px;font-family:inherit;font-size:14px;outline:none}
+/* 订单 */
+.order{background:#fff;border-radius:12px;padding:16px 18px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.05);cursor:pointer}
+.order .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.order .head .no{font-weight:600;font-size:15px}
+.order .head .status{font-size:13px;color:#16a34a}
+.order .line{font-size:13px;color:#888;margin-top:2px}
+.order-items{margin-top:12px;border-top:1px dashed #eee;padding-top:10px}
+.order-items .it{font-size:13px;color:#555;padding:4px 0;display:flex;justify-content:space-between}
+.tip{font-size:13px;color:#999;margin-top:10px}
+.profile-form{max-width:440px}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== 未登录：登录 / 注册 ===== -->
+  <div v-if="!token" class="login-wrap">
+    <div class="card">
+      <h1>📚 个人书店</h1>
+      <div class="tabs">
+        <div class="tab" :class="{active:mode==='login'}" @click="mode='login'">登录</div>
+        <div class="tab" :class="{active:mode==='register'}" @click="mode='register'">注册</div>
+      </div>
+      <div class="field"><input v-model.trim="form.username" placeholder="用户名" @keyup.enter="submitAuth"></div>
+      <div class="field"><input v-model.trim="form.password" type="password" placeholder="密码" @keyup.enter="submitAuth"></div>
+      <div class="field" v-if="mode==='register'">
+        <input v-model.trim="form.nickname" placeholder="昵称（选填）" @keyup.enter="submitAuth">
+      </div>
+      <button class="btn" :disabled="loading" @click="submitAuth">
+        {{ loading ? '处理中...' : (mode==='login' ? '登 录' : '注 册') }}
+      </button>
+      <p class="msg">{{ msg }}</p>
+    </div>
+  </div>
+
+  <!-- ===== 已登录 ===== -->
+  <template v-else>
+    <div class="navbar">
+      <span class="logo">📚 个人书店</span>
+      <div class="menu">
+        <span :class="{on:view==='list'}" @click="go('list')">图书</span>
+        <span :class="{on:view==='fav'}" @click="go('fav')">我的收藏</span>
+        <span :class="{on:view==='orders'}" @click="go('orders')">我的订单</span>
+        <span :class="{on:view==='profile'}" @click="go('profile')">个人中心</span>
+      </div>
+      <div class="right">
+        <span>{{ user.nickname || user.username }}</span>
+        <button @click="logout">退出</button>
+      </div>
+    </div>
+
+    <div class="main">
+
+      <!-- 图书列表 -->
+      <div v-if="view==='list'">
+        <div class="toolbar">
+          <input v-model.trim="keyword" placeholder="搜索书名..." @keyup.enter="loadBooks">
+          <select v-model="categoryId" @change="loadBooks">
+            <option value="">全部分类</option>
+            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+          </select>
+          <button @click="loadBooks">搜索</button>
+        </div>
+        <div v-if="loading" class="empty">加载中...</div>
+        <div v-else-if="books.length===0" class="empty">暂无图书</div>
+        <div v-else class="grid">
+          <div class="book" v-for="b in books" :key="b.id" @click="openDetail(b.id)">
+            <h3>{{ b.title }}</h3>
+            <div class="meta">{{ b.author || '佚名' }} · {{ b.categoryName || '未分类' }}</div>
+            <div class="desc">{{ b.description || '暂无简介' }}</div>
+            <div class="row">
+              <span class="price">¥{{ money(b.price) }}</span>
+              <span class="stock">库存 {{ b.stock }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 图书详情 -->
+      <div v-if="view==='detail'">
+        <span class="back" @click="go('list')">← 返回列表</span>
+        <div v-if="book" class="panel">
+          <div class="detail-head">
+            <h2>{{ book.title }}</h2>
+            <div class="sub">{{ book.author || '佚名' }} · {{ book.categoryName || '未分类' }} · 卖家 {{ book.sellerName || ('#' + book.sellerId) }}</div>
+            <div class="desc">{{ book.description || '暂无简介' }}</div>
+            <div class="price-line">¥{{ money(book.price) }}</div>
+            <div class="actions">
+              <input type="number" v-model.number="buyCount" min="1">
+              <button class="btn-sm" @click="buy" :disabled="book.stock===0">
+                {{ book.stock === 0 ? '已售罄' : '立即购买' }}
+              </button>
+              <button v-if="!fav" class="btn-ghost" @click="toggleFav">♡ 收藏</button>
+              <button v-else class="btn-warn" @click="toggleFav">♥ 取消收藏</button>
+            </div>
+            <p class="tip">库存 {{ book.stock }} · 点赞 {{ book.likeCount || 0 }} · 评论 {{ book.commentCount || 0 }}</p>
+          </div>
+
+          <div class="sec-title">评论（{{ comments.length }}）</div>
+          <div class="comment-box">
+            <textarea v-model.trim="commentText" placeholder="说点什么吧..."></textarea>
+            <button class="btn-sm" @click="sendComment">发表评论</button>
+          </div>
+          <div v-if="comments.length===0" class="empty" style="padding:24px 0">还没有评论，来抢沙发</div>
+          <div class="comment-item" v-for="c in comments" :key="c.id">
+            <div class="who">{{ c.nickname || c.username || ('用户 ' + (c.userId || '')) }}</div>
+            <div class="content">{{ c.content }}</div>
+            <div class="time">{{ c.createdTime || c.created_time || '' }}</div>
+          </div>
+        </div>
+        <div v-else class="empty">加载中...</div>
+      </div>
+
+      <!-- 我的收藏 -->
+      <div v-if="view==='fav'">
+        <div class="sec-title" style="margin-top:0">我的收藏（{{ favs.length }}）</div>
+        <div v-if="favs.length===0" class="empty">还没有收藏，去图书页逛逛</div>
+        <div v-else class="grid">
+          <div class="book" v-for="f in favs" :key="f.id || f.bookId" @click="openDetail(f.bookId || f.id)">
+            <h3>{{ f.title || ('书籍 #' + (f.bookId || f.id)) }}</h3>
+            <div class="meta">{{ f.author || '佚名' }} · {{ f.categoryName || '未分类' }}</div>
+            <div class="row">
+              <span class="price">¥{{ money(f.price) }}</span>
+              <button class="btn-warn" @click.stop="removeFav(f.bookId || f.id)">取消收藏</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 我的订单 -->
+      <div v-if="view==='orders'">
+        <div class="sec-title" style="margin-top:0">我的订单</div>
+        <div v-if="orders.length===0" class="empty">还没有订单</div>
+        <div v-else>
+          <div class="order" v-for="o in orders" :key="o.id" @click="loadOrderDetail(o.id)">
+            <div class="head">
+              <span class="no">订单号 #{{ o.id }}</span>
+              <span class="status">{{ statusText(o.status) }}</span>
+            </div>
+            <div class="line">下单时间：{{ o.createdTime || o.created_time || '-' }}</div>
+            <div class="line">合计：¥{{ money(o.totalPrice != null ? o.totalPrice : o.total_price) }}</div>
+            <div class="order-items" v-if="orderDetail && orderDetail.orderId === o.id">
+              <div class="it" v-for="(it, i) in (orderDetail.items || orderDetail.orderItems || [])" :key="i">
+                <span>{{ it.title || it.bookTitle || ('书籍 #' + (it.bookId || '')) }} × {{ it.count }}</span>
+                <span>¥{{ money(it.price) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 个人中心 -->
+      <div v-if="view==='profile'">
+        <div class="sec-title" style="margin-top:0">个人中心</div>
+        <div class="panel profile-form">
+          <div class="field">
+            <label>用户名</label>
+            <input :value="profile.username" disabled>
+          </div>
+          <div class="field">
+            <label>昵称</label>
+            <input v-model.trim="edit.nickname" placeholder="请输入昵称">
+          </div>
+          <div class="field">
+            <label>头像地址（选填，图片 URL）</label>
+            <input v-model.trim="edit.avatar" placeholder="https://example.com/a.png">
+          </div>
+          <div v-if="edit.avatar" style="margin-bottom:14px">
+            <img :src="edit.avatar" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:1px solid #eee">
+          </div>
+          <p class="line" style="font-size:13px;color:#999;margin-bottom:14px">
+            角色：{{ profile.role === 1 ? '管理员' : '普通用户' }} · 注册时间：{{ profile.createdTime || '-' }}
+          </p>
+          <button class="btn" @click="saveProfile">保存修改</button>
+          <p class="msg" :style="{color: profileMsgOk ? '#16a34a' : '#dc2626'}">{{ profileMsg }}</p>
+        </div>
+      </div>
+
+    </div>
+  </template>
+</div>
+
+<script>
+const { createApp } = Vue;
+
+/* 统一 axios：自动带 token；401 清登录态 */
+const http = axios.create();
+http.interceptors.request.use(cfg => {
+  const t = localStorage.getItem('token');
+  if (t) cfg.headers['token'] = t;
+  return cfg;
+});
+http.interceptors.response.use(r => {
+  if (r.data && r.data.code === 401) {
+    localStorage.clear();
+    location.reload();
+    return Promise.reject(new Error('未登录'));
+  }
+  return r;
+});
+
+createApp({
+  data() {
+    return {
+      token: localStorage.getItem('token') || '',
+      user: JSON.parse(localStorage.getItem('user') || '{}'),
+      mode: 'login', loading: false, msg: '',
+      form: { username: '', password: '', nickname: '' },
+
+      view: 'list',
+      books: [], categories: [], keyword: '', categoryId: '',
+
+      book: null, comments: [], fav: false, buyCount: 1, commentText: '',
+
+      favs: [], orders: [], orderDetail: null,
+
+      profile: { username: '', nickname: '', avatar: '', role: 0, createdTime: '' },
+      edit: { nickname: '', avatar: '' },
+      profileMsg: '', profileMsgOk: true
+    };
+  },
+  mounted() {
+    if (this.token) this.loadBooks(true);
+  },
+  methods: {
+    money(v) {
+      const n = Number(v);
+      return isNaN(n) ? '0.00' : n.toFixed(2);
+    },
+    statusText(s) {
+      const map = { 0: '待付款', 1: '已付款', 2: '已发货', 3: '已完成', 4: '已取消' };
+      return map[s] || ('状态 ' + s);
+    },
+    /* 登录 / 注册 */
+    async submitAuth() {
+      if (!this.form.username || !this.form.password) { this.msg = '用户名和密码不能为空'; return; }
+      this.loading = true; this.msg = '';
+      try {
+        const isLogin = this.mode === 'login';
+        const url = isLogin ? '/api/user/login' : '/api/user/register';
+        const payload = isLogin
+          ? { username: this.form.username, password: this.form.password }
+          : { username: this.form.username, password: this.form.password, nickname: this.form.nickname };
+        const res = await http.post(url, payload);
+        const body = res.data;
+        if (body.code !== 200) { this.msg = body.message || '操作失败'; return; }
+        if (isLogin) {
+          localStorage.setItem('token', body.data.token);
+          localStorage.setItem('user', JSON.stringify(body.data));
+          this.token = body.data.token;
+          this.user = body.data;
+          this.view = 'list';
+          this.loadBooks(true);
+        } else {
+          this.msg = '';
+          alert('注册成功，请登录');
+          this.mode = 'login';
+          this.form.password = '';
+        }
+      } catch (e) {
+        this.msg = '请求失败，请确认后端已启动（localhost:8080）';
+      } finally { this.loading = false; }
+    },
+    logout() {
+      http.post('/api/user/logout').catch(() => {});
+      localStorage.clear();
+      this.token = ''; this.books = []; this.favs = []; this.orders = []; this.book = null;
+    },
+    /* 视图切换 */
+    go(v) {
+      this.view = v;
+      if (v === 'list') this.loadBooks(true);
+      if (v === 'fav') this.loadFavs();
+      if (v === 'orders') { this.orderDetail = null; this.loadOrders(); }
+      if (v === 'profile') this.loadProfile();
+    },
+    /* 图书列表 */
+    async loadBooks(first) {
+      this.loading = true;
+      try {
+        const params = {};
+        if (this.keyword) params.title = this.keyword;
+        if (this.categoryId !== '') params.categoryId = this.categoryId;
+        const res = await http.get('/api/book/list', { params });
+        if (res.data.code === 200) {
+          this.books = res.data.data || [];
+          if (first) this.buildCategories(this.books);
+        }
+      } catch (e) {} finally { this.loading = false; }
+    },
+    buildCategories(list) {
+      const m = new Map();
+      list.forEach(b => { if (b.categoryId && b.categoryName) m.set(b.categoryId, b.categoryName); });
+      this.categories = [...m].map(([id, name]) => ({ id, name }));
+    },
+    /* 详情 */
+    async openDetail(id) {
+      this.view = 'detail'; this.book = null; this.comments = []; this.fav = false;
+      this.commentText = ''; this.buyCount = 1;
+      try {
+        const res = await http.get('/api/book/' + id);
+        if (res.data.code === 200) this.book = res.data.data;
+        await this.loadComments(id);
+        const chk = await http.get('/api/favourite/check', { params: { bookId: id } });
+        if (chk.data.code === 200) this.fav = !!chk.data.data;
+      } catch (e) {}
+    },
+    async loadComments(bookId) {
+      try {
+        const res = await http.get('/api/comment/list', { params: { bookId } });
+        if (res.data.code === 200) this.comments = res.data.data || [];
+      } catch (e) {}
+    },
+    async toggleFav() {
+      const id = this.book.id;
+      try {
+        if (this.fav) {
+          await http.delete('/api/favourite/remove', { params: { bookId: id } });
+          this.fav = false;
+        } else {
+          await http.post('/api/favourite/add', { bookId: id });
+          this.fav = true;
+        }
+      } catch (e) {}
+    },
+    async sendComment() {
+      if (!this.commentText) { alert('评论内容不能为空'); return; }
+      try {
+        const res = await http.post('/api/comment/add', { bookId: this.book.id, content: this.commentText });
+        if (res.data.code === 200) {
+          this.commentText = '';
+          await this.loadComments(this.book.id);
+          const fresh = await http.get('/api/book/' + this.book.id);
+          if (fresh.data.code === 200) this.book = fresh.data.data;
+        } else {
+          alert(res.data.message || '评论失败');
+        }
+      } catch (e) {}
+    },
+    async buy() {
+      if (this.buyCount < 1) { alert('数量至少为 1'); return; }
+      if (this.buyCount > this.book.stock) { alert('超出库存'); return; }
+      try {
+        const res = await http.post('/api/order/add', { items: [{ bookId: this.book.id, count: this.buyCount }] });
+        if (res.data.code === 200) {
+          alert('下单成功，订单号：' + res.data.data);
+          this.go('orders');
+          const fresh = await http.get('/api/book/' + this.book.id);
+          if (fresh.data.code === 200) this.book = fresh.data.data;
+        } else {
+          alert(res.data.message || '下单失败');
+        }
+      } catch (e) {}
+    },
+    /* 收藏列表 */
+    async loadFavs() {
+      try {
+        const res = await http.get('/api/favourite/list');
+        if (res.data.code === 200) this.favs = res.data.data || [];
+      } catch (e) {}
+    },
+    async removeFav(bookId) {
+      try {
+        await http.delete('/api/favourite/remove', { params: { bookId } });
+        this.loadFavs();
+      } catch (e) {}
+    },
+    /* 订单 */
+    async loadOrders() {
+      try {
+        const res = await http.get('/api/order/list');
+        if (res.data.code === 200) this.orders = res.data.data || [];
+      } catch (e) {}
+    },
+    async loadOrderDetail(orderId) {
+      try {
+        const res = await http.get('/api/order/detail', { params: { orderId } });
+        if (res.data.code === 200) {
+          const d = res.data.data || {};
+          this.orderDetail = Object.assign({ orderId }, d);
+        }
+      } catch (e) {}
+    },
+    /* 个人中心 */
+    async loadProfile() {
+      try {
+        const res = await http.get('/api/user/profile');
+        if (res.data.code === 200) {
+          this.profile = res.data.data || {};
+          this.edit.nickname = this.profile.nickname || '';
+          this.edit.avatar = this.profile.avatar || '';
+          this.profileMsg = '';
+        }
+      } catch (e) {}
+    },
+    async saveProfile() {
+      try {
+        const res = await http.put('/api/user/profile', {
+          nickname: this.edit.nickname,
+          avatar: this.edit.avatar
+        });
+        if (res.data.code === 200) {
+          this.profileMsg = '保存成功';
+          this.profileMsgOk = true;
+          this.profile.nickname = this.edit.nickname;
+          this.profile.avatar = this.edit.avatar;
+          const u = Object.assign({}, this.user, { nickname: this.edit.nickname });
+          this.user = u;
+          localStorage.setItem('user', JSON.stringify(u));
+        } else {
+          this.profileMsg = res.data.message || '保存失败';
+          this.profileMsgOk = false;
+        }
+      } catch (e) {
+        this.profileMsg = '请求失败';
+        this.profileMsgOk = false;
+      }
+    }
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
